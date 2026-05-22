@@ -3,3 +3,5 @@ research/
 *.log
 tmp/
 dist/
+.tools/
+.gh-config/
