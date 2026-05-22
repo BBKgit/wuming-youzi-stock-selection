@@ -1,64 +1,270 @@
-# Wuming Youzi Stock Selection Skill
+# 无名游资选股框架
 
-This repository packages a Codex skill distilled from public Bilibili content by the UP **无名游资**.
+[English README](README.en.md)
 
-The skill is a repeatable A-share stock-selection research framework. It helps Codex scan themes, identify candidate stocks, reject weak setups, and explain invalidation rules using the UP's public methodology.
+这是一个从 B站 UP **无名游资** 的公开视频和公开元数据中蒸馏出来的 A 股选股研究框架。
 
-## What It Does
+它最初被整理成 Codex skill，但核心内容不依赖 Codex。你可以把它用于 ChatGPT、Claude、Gemini、Cursor、Codex，或直接当作人工复盘清单使用。
 
-- Finds the current or emerging market mainline before choosing individual stocks.
-- Filters candidates by theme fit, position, cost base, volume-price structure, auction behavior, and risk-reward.
-- Separates candidates into `候选`, `观察`, and `剔除`.
-- Forces every candidate to include a concrete participation logic and invalidation condition.
-- Treats the output as research/watchlist reasoning, not guaranteed investment advice.
+这个项目不是荐股器，也不承诺收益。它的目标是把“怎么筛股票”变成一个可复用流程：先判断市场主线，再筛个股，最后给出候选、观察、剔除和失效条件。
 
-## Core Framework
+## 核心思想
 
-A stock only survives the filter when both gates pass:
+一只股票必须同时通过两个硬门槛：
 
-1. It belongs to a current or emerging market mainline.
-2. Its individual volume-price structure supports the thesis and does not show obvious distribution or logic failure.
+1. **属于当前或潜在市场主线**  
+   先看市场正在奖励什么方向，而不是先看某只股票涨没涨。
 
-The framework rejects unsupported dip-buying, pure chasing, comment-section strategies, influencer tips, and vague theme associations.
+2. **个股量价结构支持参与逻辑**  
+   位置、成交量、成本区、卖压、竞价行为必须能支持“主力未走、卖压枯竭、低位启动或回踩不破”等判断。
 
-## Repository Layout
+如果主线不清楚，或者个股量价无法支持逻辑，就只能标记为 `观察` 或 `剔除`，不能直接列为候选。
+
+## 适合解决的问题
+
+- 今天 A 股主线是什么？
+- 某个题材还能不能参与？
+- 龙头买不到时，哪些补涨或龙二值得观察？
+- 某只股票是低位启动、洗盘、出货，还是只是散户抱团？
+- 已经涨很多的票还能不能追？
+- 集合竞价出现异常时要不要放弃？
+- 手里的票逻辑有没有走坏？
+- 如何把一堆股票分成 `候选`、`观察`、`剔除`？
+
+## 策略流程
+
+### 1. 先找主线
+
+优先看这些数据：
+
+- ETF 涨幅榜、行业板块涨幅榜、产业库
+- 涨停聚焦、连板高度、封单、今日强势股
+- 板块内是否多股共振，而不是只有一只股票独涨
+- 政策、产业变化、业绩、商品价格、海外映射、重大事件
+- 方向是否连续多日被资金关注
+
+要回答：
+
+- 今天市场最强的 1-3 个方向是什么？
+- 上涨原因是基本面、政策、事件、情绪，还是纯炒作？
+- 龙头是否封住？
+- ETF 或板块是否同步走强？
+- 题材是刚启动、分歧中继，还是已经高潮？
+
+### 2. 再筛个股
+
+候选优先级：
+
+1. 主线里的龙头或前排股，但不能已经明显过热。
+2. 龙头封死或买不到时，找同逻辑的龙二、补涨或低位弹性股。
+3. 长期宏观主线里，位置较低、卖压疑似枯竭、风险收益比更好的个股。
+
+不要因为某只票“也沾边”就买。它必须能清楚映射到主线，并且有自己的量价证据。
+
+### 3. 用过滤器降级或剔除
+
+重点过滤：
+
+- **题材映射**：是不是真正受益于主线，而不是强行蹭概念。
+- **位置**：优先低位、刚启动、回踩不破；谨慎高位大涨后的追涨。
+- **量价**：看卖压是否枯竭、是否缩量回踩、是否有建仓痕迹、是否出现放量出货。
+- **成本区**：估算主力或耐心资金可能的建仓区，离成本太远则风险收益比变差。
+- **风险收益比**：潜在空间至少要明显大于止损空间，最好达到约 2:1。
+- **集合竞价**：9:15-9:20 可撤单，噪音大；9:20-9:25 更有参考意义。
+- **风险事件**：ST、监管异动、财务雷、公告风险、流动性问题。
+
+### 4. 明确失效条件
+
+每个候选都必须写清楚什么情况说明逻辑错了：
+
+- 主线切换或板块掉出前排。
+- 原始政策、产业、业绩、事件驱动被证伪。
+- 个股出现放量出货、关键阴线、回踩失败、卖压扩大。
+- 跌破计划中的低风险位置。
+- 竞价出现撤单、假封、无人承接或明显抛压。
+- ST、监管、财务、公告风险变成实质风险。
+
+## 仓库结构
 
 ```text
 skill/
-├── SKILL.md
+├── SKILL.md                  # 可给 AI 读取的完整框架
 ├── agents/
-│   └── openai.yaml
+│   └── openai.yaml           # Codex/OpenAI Agents 元数据
 └── references/
-    └── source-notes.md
+    └── source-notes.md       # 公开证据和来源说明
 ```
 
-## Install
+## 三种使用方式
+
+### 方式一：给任意 AI 助手使用
+
+把 [skill/SKILL.md](skill/SKILL.md) 的内容复制给你的 AI 助手，然后追加你的市场数据或股票列表。
+
+通用提示词：
+
+```text
+你现在使用我提供的“无名游资选股框架”。
+请严格按主线、题材映射、位置/成本、量价结构、竞价、风险收益比、失效条件来分析。
+不要直接荐股，把结果分成候选、观察、剔除。
+
+以下是今天的市场数据：
+[粘贴指数、板块、ETF、涨停、候选股K线/量价、新闻等数据]
+```
+
+### 方式二：安装为 Codex skill
 
 ```bash
 mkdir -p ~/.codex/skills/wuming-youzi-stock-selection
 cp -R skill/* ~/.codex/skills/wuming-youzi-stock-selection/
 ```
 
-Restart Codex or open a new session so the skill can be discovered.
+安装后重启 Codex 或开启新会话。
 
-## Example Prompts
+### 方式三：人工复盘
 
-```text
-用无名游资选股框架复盘今天A股市场，筛出可观察的主线题材和候选股。
-```
+不用任何 AI，也可以直接按这个表复盘：
 
 ```text
-用无名游资的选股策略分析机器人、商业航天、医药这三个方向，哪些只能观察，哪些应该剔除？
+主线:
+- 今天前三方向:
+- 上涨原因:
+- 龙头/前排:
+- 是否刚启动:
+
+个股:
+- 股票:
+- 是否属于主线:
+- 位置:
+- 量价:
+- 竞价:
+- 风险收益比:
+- 失效条件:
+- 结论: 候选 / 观察 / 剔除
 ```
+
+## 实际使用例子
+
+### 例子 1：复盘当天市场
 
 ```text
-把这几只股票按无名游资的主线、量价、竞价、风险收益比框架做一个候选/观察/剔除表。
+用无名游资选股框架复盘今天A股市场。
+
+要求：
+1. 先找今天最强的1-3条主线。
+2. 每条主线说明上涨原因、阶段、龙头或前排。
+3. 在每条主线里筛候选股。
+4. 每只股票必须写清楚题材映射、位置、量价证据、风险收益比、失效条件。
+5. 输出候选、观察、剔除三张表。
 ```
 
-## Evidence And Limits
+### 例子 2：比较几个题材
 
-Source notes are in [skill/references/source-notes.md](skill/references/source-notes.md).
+```text
+用无名游资选股框架比较机器人、商业航天、医药这三个方向。
 
-Only public Bilibili metadata and publicly accessible video frames/comments were used. No login credentials or private content were used. The skill does not verify profitability and should not be treated as financial advice.
+请回答：
+1. 哪个更像当前主线？
+2. 哪些只是轮动或补涨？
+3. 哪些方向已经高潮，不适合追？
+4. 如果只能选一个方向观察，选哪个？为什么？
+5. 每个方向的失效条件是什么？
+```
 
-For the Chinese README, see [README.zh-CN.md](README.zh-CN.md).
+### 例子 3：筛一组股票
+
+```text
+请用无名游资选股框架分析以下股票：
+
+股票列表：
+- A股票：所属题材、近20日涨幅、成交量变化、当前位置
+- B股票：所属题材、近20日涨幅、成交量变化、当前位置
+- C股票：所属题材、近20日涨幅、成交量变化、当前位置
+
+输出：
+| 股票 | 主线匹配 | 位置/成本 | 量价结构 | 竞价/盘口风险 | 失效条件 | 结论 |
+```
+
+### 例子 4：检查持仓是否逻辑走坏
+
+```text
+我持有以下股票，请不要直接告诉我买卖，而是按无名游资框架判断逻辑有没有走坏。
+
+持仓信息：
+- 股票:
+- 买入理由:
+- 买入位置:
+- 当前浮盈/浮亏:
+- 所属题材:
+- 最近三天成交量和K线:
+
+请输出：
+1. 原始参与逻辑是否还成立。
+2. 主线是否还在。
+3. 个股量价有没有出货或卖压扩大迹象。
+4. 哪些信号出现后必须剔除。
+5. 结论：继续观察 / 降级观察 / 逻辑失效。
+```
+
+### 例子 5：做第二天盘前计划
+
+```text
+用无名游资选股框架帮我做明天盘前观察计划。
+
+已知：
+- 今天最强板块:
+- 今日涨停股:
+- 可能的消息催化:
+- 我关注的股票:
+
+请输出：
+1. 明天竞价重点看什么。
+2. 哪些股票只能观察，不能追。
+3. 哪些情况说明主线继续。
+4. 哪些情况说明主线退潮。
+5. 如果龙头买不到，哪些补涨需要满足什么条件才值得观察。
+```
+
+## 推荐输出格式
+
+```text
+证据边界
+- 数据日期:
+- 数据来源:
+- 不能确认:
+
+主线候选
+| 题材 | 主线证据 | 驱动原因 | 阶段 | 结论 |
+
+个股筛选
+| 股票 | 题材映射 | 位置/成本 | 量价证据 | 风险收益比 | 失效条件 | 结论 |
+
+剔除清单
+| 股票/题材 | 剔除原因 | 需要什么变化才重新观察 |
+
+观察计划
+- 下个交易日要验证:
+- 竞价重点:
+- 复盘重点:
+```
+
+## 证据来源
+
+证据说明见 [skill/references/source-notes.md](skill/references/source-notes.md)。
+
+重点参考的公开视频包括：
+
+- `BV1B9i6BNERX` - 我个人常用的选股方法及买卖操作。
+- `BV1yR5J6MEX1` - 复盘方法论：如何找出主线并且判断能不能参与？
+- `BV1iyoEBsE36` - 如何通过量价关系抓出主力建仓痕迹？
+- `BV1wydXBbEDS` - 集合竞价看见这些信号立马跑！
+- `BV1JNooBvEh3` - 互联网常见股票战法大横评！
+- `BV1mER4B4Emn` - 散户 VS 游资，最大区别是什么？
+
+## 限制和免责声明
+
+- 只使用公开 B站元数据、公开视频抽帧、标题、简介和可公开访问的评论。
+- 没有使用登录信息、私密内容或付费内容。
+- 没有验证该策略是否长期盈利。
+- 本项目只提供研究框架，不构成投资建议。
+- 实盘决策需要你自己承担风险。
